@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jardim de Luz — Buquê Interativo</title>
+    <!-- Fontes elegantes do Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Quicksand:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        /* =========================================================
+           VARIÁVEIS DE TEMA (MANHÃ, PÔR DO SOL, NOITE ESTRELADA)
+           ========================================================= */
+        :root {
+            --bg-gradient: radial-gradient(circle at 50% 35%, #fdfbff 0%, #f1ecfa 45%, #e3eefc 100%);
+            --text-primary: #2e2244;
+            --text-secondary: #5d5178;
+            --glass-bg: rgba(255, 255, 255, 0.58);
+            --glass-border: rgba(255, 255, 255, 0.85);
+            --glass-shadow: 0 12px 36px rgba(72, 49, 118, 0.10);
+            --accent-glow: rgba(167, 139, 250, 0.35);
+            --bouquet-shadow: drop-shadow(0 24px 32px rgba(59, 39, 102, 0.16));
+        }
+
+        body.theme-sunset {
+            --bg-gradient: radial-gradient(circle at 50% 30%, #fff4e6 0%, #f8d7e8 48%, #c7b8ea 100%);
+            --text-primary: #3b1f3b;
+            --text-secondary: #6e4568;
+            --glass-bg: rgba(255, 245, 240, 0.52);
+            --glass-border: rgba(255, 232, 214, 0.8);
+            --glass-shadow: 0 12px 36px rgba(120, 48, 86, 0.14);
+            --accent-glow: rgba(251, 191, 36, 0.4);
+            --bouquet-shadow: drop-shadow(0 26px 36px rgba(96, 38, 72, 0.22));
+        }
+
+        body.theme-night {
+            --bg-gradient: radial-gradient(circle at 50% 35%, #1e1b3a 0%, #121026 55%, #090814 100%);
+            --text-primary: #f5f0ff;
+            --text-secondary: #c4b8e0;
+            --glass-bg: rgba(28, 24, 54, 0.58);
+            --glass-border: rgba(167, 139, 250, 0.28);
+            --glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+            --accent-glow: rgba(250, 204, 21, 0.45);
+            --bouquet-shadow: drop-shadow(0 0 38px rgba(139, 92, 246, 0.28));
+        }
+
+        /* =========================================================
+           ESTILOS GERAIS E TIPOGRAFIA
+           ========================================================= */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Quicksand', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-primary);
+            transition: background 1.2s ease, color 0.8s ease;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        .font-serif-elegant {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+        }
+
+        /* Canvas de fundo para pétalas, pólen e vaga-lumes */
+        #ambientCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Estrelas sutis no modo noite */
+        .stars-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0;
+            transition: opacity 1.4s ease;
+            background-image:
+                radial-gradient(1.5px 1.5px at 15% 22%, rgba(255, 255, 255, 0.8), transparent),
+                radial-gradient(2px 2px at 82% 18%, rgba(254, 240, 138, 0.85), transparent),
+                radial-gradient(1.5px 1.5px at 65% 12%, rgba(196, 181, 253, 0.8), transparent),
+                radial-gradient(1px 1px at 28% 10%, rgba(255, 255, 255, 0.7), transparent),
+                radial-gradient(2px 2px at 90% 42%, rgba(147, 197, 253, 0.75), transparent),
+                radial-gradient(1.5px 1.5px at 10% 55%, rgba(255, 255, 255, 0.6), transparent),
+                radial-gradient(1.5px 1.5px at 48% 8%, rgba(254, 240, 138, 0.7), transparent);
+        }
+
+        body.theme-night .stars-layer {
+            opacity: 1;
+        }
+
+        /* =========================================================
+           GLASSMORPHISM E COMPONENTES DE INTERFACE
+           ========================================================= */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+            transition: background 0.8s ease, border-color 0.8s ease, box-shadow 0.8s ease, transform 0.25s ease;
+        }
+
+        .glass-btn {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            color: var(--text-primary);
+            transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .glass-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px var(--accent-glow);
+        }
+
+        .glass-btn:active {
+            transform: translateY(0) scale(0.97);
+        }
+
+        .glass-btn.active-theme {
+            background: linear-gradient(135deg, #7c3aed, #3b82f6);
+            color: #ffffff;
+            border-color: transparent;
+            box-shadow: 0 6px 18px rgba(124, 58, 237, 0.35);
+        }
+
+        /* =========================================================
+           ANIMAÇÕES DO BUQUÊ E FLORES (BRISA E FLORESCIMENTO)
+           ========================================================= */
+        .bouquet-stage {
+            position: relative;
+            z-index: 10;
+            filter: var(--bouquet-shadow);
+            transition: filter 1s ease;
+        }
+
+        /* Florescimento inicial ao carregar */
+        @keyframes bloomIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.84) translateY(24px);
+            }
+            65% {
+                opacity: 1;
+                transform: scale(1.02) translateY(-3px);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .bouquet-appear {
+            animation: bloomIn 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            transform-origin: 50% 85%;
+        }
+
+        /* Brisas assíncronas */
+        @keyframes swayGentle {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(2.4deg); }
+        }
+
+        @keyframes swayReverse {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(-2.6deg); }
+        }
+
+        @keyframes swayLeaf {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            50% { transform: rotate(3.2deg) scale(1.015); }
+        }
+
+        .sway-1 {
+            transform-origin: 300px 440px;
+            animation: swayGentle 6.4s ease-in-out infinite;
+        }
+
+        .sway-2 {
+            transform-origin: 300px 440px;
+            animation: swayReverse 7.2s ease-in-out infinite;
+            animation-delay: -1.8s;
+        }
+
+        .sway-3 {
+            transform-origin: 300px 450px;
+            animation: swayLeaf 5.6s ease-in-out infinite;
+            animation-delay: -0.9s;
+        }
+
+        .sway-4 {
+            transform-origin: 300px 450px;
+            animation: swayReverse 8.1s ease-in-out infinite;
+            animation-delay: -3.2s;
+        }
+
+        /* Interatividade das flores */
+        .flower-interactive {
+            cursor: pointer;
+            transition: filter 0.35s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+
+        .flower-interactive:hover {
+            filter: brightness(1.08) drop-shadow(0 0 12px rgba(255, 255, 255, 0.55));
+            transform: scale(1.06);
+        }
+
+        @keyframes flowerPulse {
+            0% { transform: scale(1); filter: brightness(1); }
+            40% { transform: scale(1.16); filter: brightness(1.25) drop-shadow(0 0 18px rgba(255, 245, 180, 0.85)); }
+            100% { transform: scale(1); filter: brightness(1); }
+        }
+
+        .flower-pulsing {
+            animation: flowerPulse 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Cartãozinho pendurado no laço */
+        .tag-interactive {
+            cursor: pointer;
+            transform-origin: 300px 510px;
+            animation: swayGentle 5.2s ease-in-out infinite;
+            transition: filter 0.3s ease;
+        }
+
+        .tag-interactive:hover {
+            filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.7));
+        }
+
+        /* Toast poético discreto ao clicar na flor */
+        #flowerToast {
+            transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Modal de dedicatória */
+        .modal-backdrop {
+            background: rgba(18, 14, 36, 0.45);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            transition: opacity 0.35s ease;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between min-h-screen px-4 py-5 sm:py-7 select-none">
+
+    <!-- Camada de estrelas (visível à noite) -->
+    <div class="stars-layer" aria-hidden="true"></div>
+
+    <!-- Canvas de partículas (pétalas, pólen, vaga-lumes e explosões ao clicar) -->
+    <canvas id="ambientCanvas" aria-hidden="true"></canvas>
+
+    <!-- Cabeçalho Poético Minimalista -->
+    <header class="relative z-20 text-center max-w-xl mx-auto">
+        <p class="text-xs sm:text-sm uppercase tracking-[0.28em] opacity-75 mb-1 font-medium">
+            Jardim de Luz
+        </p>
+        <h1 class="font-serif-elegant text-3xl sm:text-5xl font-semibold tracking-wide leading-tight">
+            Buquê de Roxo, Ouro &amp; Céu
+        </h1>
+        <p class="text-xs sm:text-sm opacity-80 mt-1.5">
+            Toque nas flores para despertar pétalas e luz
+        </p>
+    </header>
+
+    <!-- Palco Principal do Buquê -->
+    <main class="relative z-10 flex-1 flex flex-col items-center justify-center w-full max-w-2xl my-2">
+
+        <!-- Toast flutuante com o nome e significado da flor clicada -->
+        <div id="flowerToast" class="glass-panel pointer-events-none opacity-0 -translate-y-2 px-4 py-2 rounded-full text-xs sm:text-sm font-medium mb-2 text-center shadow-sm">
+            <span id="toastDot" class="inline-block w-2.5 h-2.5 rounded-full mr-2 align-middle"></span>
+            <span id="toastText">Lavanda — Serenidade e encanto</span>
+        </div>
+
+        <!-- SVG Vetorial Artístico do Buquê -->
+        <div class="bouquet-stage w-full max-w-[460px] sm:max-w-[520px] aspect-[600/670] flex items-center justify-center">
+            <svg id="bouquetSvg" viewBox="0 0 600 670" class="w-full h-full bouquet-appear overflow-visible" role="img" aria-label="Buquê artístico de flores roxas, amarelas e azuis">
+                <defs>
+                    <!-- Gradientes do Papel de Embrulho (Linho / Kraft Suave) -->
+                    <linearGradient id="wrapBack" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#f7efe5"/>
+                        <stop offset="55%" stop-color="#e8d8c8"/>
+                        <stop offset="100%" stop-color="#d5bfa9"/>
+                    </linearGradient>
+                    <linearGradient id="wrapFrontLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#fcf7f0"/>
+                        <stop offset="60%" stop-color="#efe2d4"/>
+                        <stop offset="100%" stop-color="#dec8b3"/>
+                    </linearGradient>
+                    <linearGradient id="wrapFrontRight" x1="100%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#f5e9dc"/>
+                        <stop offset="65%" stop-color="#e3ceb9"/>
+                        <stop offset="100%" stop-color="#cfb49b"/>
+                    </linearGradient>
+                    <linearGradient id="wrapInner" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#ede4f5"/>
+                        <stop offset="100%" stop-color="#d8c9e6"/>
+                    </linearGradient>
+
+                    <!-- Gradientes de Folhagens -->
+                    <linearGradient id="eucalyptusGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#7ca992"/>
+                        <stop offset="100%" stop-color="#487564"/>
+                    </linearGradient>
+                    <linearGradient id="fernGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#6fa86e"/>
+                        <stop offset="100%" stop-color="#356341"/>
+                    </linearGradient>
+
+                    <!-- Gradientes de Flores Roxas -->
+                    <radialGradient id="purpleRoseOuter" cx="50%" cy="45%" r="55%">
+                        <stop offset="0%" stop-color="#c084fc"/>
+                        <stop offset="65%" stop-color="#7e22ce"/>
+                        <stop offset="100%" stop-color="#4c1d95"/>
+                    </radialGradient>
+                    <radialGradient id="purpleRoseInner" cx="45%" cy="40%" r="60%">
+                        <stop offset="0%" stop-color="#f3e8ff"/>
+                        <stop offset="50%" stop-color="#a855f7"/>
+                        <stop offset="100%" stop-color="#6b21a8"/>
+                    </radialGradient>
+                    <linearGradient id="lavenderGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#d8b4fe"/>
+                        <stop offset="100%" stop-color="#7e22ce"/>
+                    </linearGradient>
+
+                    <!-- Gradientes de Flores Amarelas -->
+                    <linearGradient id="sunflowerPetal" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#fef08a"/>
+                        <stop offset="55%" stop-color="#facc15"/>
+                        <stop offset="100%" stop-color="#d97706"/>
+                    </linearGradient>
+                    <radialGradient id="sunflowerCenter" cx="45%" cy="40%" r="55%">
+                        <stop offset="0%" stop-color="#78350f"/>
+                        <stop offset="65%" stop-color="#451a03"/>
+                        <stop offset="100%" stop-color="#290f02"/>
+                    </radialGradient>
+                    <radialGradient id="ranunculusGold" cx="50%" cy="50%" r="55%">
+                        <stop offset="0%" stop-color="#fffbeb"/>
+                        <stop offset="45%" stop-color="#fde047"/>
+                        <stop offset="85%" stop-color="#eab308"/>
+                        <stop offset="100%" stop-color="#b45309"/>
+                    </radialGradient>
+
+                    <!-- Gradientes de Flores Azuis -->
+                    <radialGradient id="blueCornflower" cx="50%" cy="50%" r="55%">
+                        <stop offset="0%" stop-color="#93c5fd"/>
+                        <stop offset="55%" stop-color="#3b82f6"/>
+                        <stop offset="100%" stop-color="#1d4ed8"/>
+                    </radialGradient>
+                    <radialGradient id="delphiniumBlue" cx="45%" cy="40%" r="60%">
+                        <stop offset="0%" stop-color="#dbeafe"/>
+                        <stop offset="50%" stop-color="#60a5fa"/>
+                        <stop offset="100%" stop-color="#2563eb"/>
+                    </radialGradient>
+
+                    <!-- Gradiente da Fita de Cetim Roxa com Brilho Dourado -->
+                    <linearGradient id="ribbonPurple" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#9333ea"/>
+                        <stop offset="50%" stop-color="#6b21a8"/>
+                        <stop offset="100%" stop-color="#3b0764"/>
+                    </linearGradient>
+                    <linearGradient id="ribbonGold" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#fde047"/>
+                        <stop offset="50%" stop-color="#f59e0b"/>
+                        <stop offset="100%" stop-color="#fef08a"/>
+                    </linearGradient>
+                </defs>
+
+                <!-- =========================================================
+                     CAMADA 1: EMBRULHO TRASEIRO (PAPEL DE LINHO EM DOBRAS)
+                     ========================================================= -->
+                <g id="wrap-back-layer">
+                    <!-- Aba traseira esquerda -->
+                    <path d="M 300 570 L 115 310 Q 175 245 255 260 L 300 470 Z" fill="url(#wrapBack)" stroke="#d9c4af" stroke-width="1.5"/>
+                    <!-- Aba traseira direita -->
+                    <path d="M 300 570 L 485 310 Q 425 245 345 260 L 300 470 Z" fill="url(#wrapBack)" stroke="#d9c4af" stroke-width="1.5"/>
+                    <!-- Forro interno lilás-suave -->
+                    <path d="M 300 545 L 155 320 Q 300 250 445 320 Z" fill="url(#wrapInner)" opacity="0.92"/>
+                </g>
+
+                <!-- =========================================================
+                     CAMADA 2: FOLHAGENS DE FUNDO (EUCALIPTO E SAMAMBAIAS)
+                     ========================================================= -->
+                <g id="foliage-back-layer">
+                    <!-- Ramo de Eucalipto Esquerdo -->
+                    <g class="sway-3">
+                        <path d="M 285 455 Q 210 330 140 205" fill="none" stroke="#4d7c6b" stroke-width="3.2" stroke-linecap="round"/>
+                        <ellipse cx="148" cy="215" rx="14" ry="9" transform="rotate(-35 148 215)" fill="url(#eucalyptusGrad)"/>
+                        <ellipse cx="176" cy="245" rx="16" ry="10" transform="rotate(-50 176 245)" fill="url(#eucalyptusGrad)"/>
+                        <ellipse cx="162" cy="272" rx="15" ry="10" transform="rotate(15 162 272)" fill="url(#eucalyptusGrad)"/>
+                        <ellipse cx="204" cy="292" rx="17" ry="11" transform="rotate(-40 204 292)" fill="url(#eucalyptusGrad)"/>
+                        <ellipse cx="188" cy="322" rx="16" ry="10" transform="rotate(18 188 322)" fill="url(#eucalyptusGrad)"/>
+                        <ellipse cx="228" cy="342" rx="16" ry="10" transform="rotate(-35 228 342)" fill="url(#eucalyptusGrad)"/>
+                    </g>
+
+                    <!-- Ramo de Eucalipto Direito -->
+                    <g class="sway-4">
+                        <path d="M 315 455 Q 395 335 465 215" fill="none" stroke="#4d7c6b" stroke-width="3.2" stroke-linecap="round"/>
+                        <ellipse cx="458" cy="222" rx="14" ry="9" transform="rotate(35 458 222)" fill="url(#eucalyptusGrad)"/>
+                        <ellipse cx="430" cy="252" rx="16" ry="10" transform="rotate(50 430 252)" fill="url(#eucalyptusGrad)"/>
+                        <ellipse cx="442" cy="280" rx="15" ry="10" transform="rotate(-15 442 280)" fill="url(#eucalyptusGrad)"/>
+                        <ellipse cx="402" cy="300" rx="17" ry="11" transform="rotate(40 402 300)" fill="url(#eucalyptusGrad)"/>
+                        <ellipse cx="416" cy="328" rx="16" ry="10" transform="rotate(-18 416 328)" fill="url(#eucalyptusGrad)"/>
+                        <ellipse cx="378" cy="348" rx="16" ry="10" transform="rotate(35 378 348)" fill="url(#eucalyptusGrad)"/>
+                    </g>
+
+                    <!-- Folhas de Samambaia / Verdes no Topo -->
+                    <g class="sway-1">
+                        <path d="M 300 440 Q 285 260 272 135" fill="none" stroke="#447350" stroke-width="2.6" stroke-linecap="round"/>
+                        <path d="M 272 155 Q 252 145 245 152 Q 258 162 274 162 Z" fill="url(#fernGrad)"/>
+                        <path d="M 275 178 Q 250 168 240 176 Q 256 188 276 186 Z" fill="url(#fernGrad)"/>
+                        <path d="M 278 202 Q 252 192 242 202 Q 260 212 280 210 Z" fill="url(#fernGrad)"/>
+                        <path d="M 276 160 Q 296 148 304 155 Q 290 167 275 167 Z" fill="url(#fernGrad)"/>
+                        <path d="M 279 184 Q 302 172 310 180 Q 295 192 278 192 Z" fill="url(#fernGrad)"/>
+                    </g>
+                </g>
+
+                <!-- =========================================================
+                     CAMADA 3: FLORES DE ALTURA (LAVANDA ROXA E DELFÍNIO AZUL)
+                     ========================================================= -->
+                <g id="tall-flowers-layer">
+                    <!-- Ramo de Lavanda Esquerda -->
+                    <g class="sway-1 flower-interactive" data-name="Lavanda" data-meaning="Serenidade, leveza e perfume da alma" data-color="#a855f7">
+                        <path d="M 285 450 Q 235 280 205 130" fill="none" stroke="#5b8063" stroke-width="2.6" stroke-linecap="round"/>
+                        <ellipse cx="205" cy="130" rx="6" ry="9" transform="rotate(-12 205 130)" fill="url(#lavenderGrad)"/>
+                        <ellipse cx="198" cy="144" rx="6.5" ry="9" transform="rotate(-24 198 144)" fill="#9333ea"/>
+                        <ellipse cx="215" cy="146" rx="6.5" ry="9" transform="rotate(14 215 146)" fill="#c084fc"/>
+                        <ellipse cx="203" cy="162" rx="7" ry="10" transform="rotate(-22 203 162)" fill="#a855f7"/>
+                        <ellipse cx="220" cy="166" rx="7" ry="10" transform="rotate(16 220 166)" fill="#7e22ce"/>
+                        <ellipse cx="209" cy="182" rx="7" ry="10" transform="rotate(-18 209 182)" fill="#c084fc"/>
+                        <ellipse cx="226" cy="186" rx="7" ry="10" transform="rotate(18 226 186)" fill="#9333ea"/>
+                        <ellipse cx="216" cy="204" rx="6.5" ry="9" transform="rotate(-15 216 204)" fill="#7e22ce"/>
+                        <ellipse cx="232" cy="208" rx="6.5" ry="9" transform="rotate(15 232 208)" fill="#a855f7"/>
+                    </g>
+
+                    <!-- Ramo de Delfínio Azul-Celeste (Topo Direito) -->
+                    <g class="sway-2 flower-interactive" data-name="Delfínio Azul" data-meaning="Alegria elevada e horizontes abertos" data-color="#3b82f6">
+                        <path d="M 310 450 Q 355 275 390 135" fill="none" stroke="#4d7c6b" stroke-width="2.8" stroke-linecap="round"/>
+                        <!-- Florzinhas ao longo da haste -->
+                        <g transform="translate(388, 138) scale(0.75)">
+                            <circle cx="0" cy="-10" r="8" fill="url(#delphiniumBlue)"/>
+                            <circle cx="10" cy="-2" r="8" fill="url(#delphiniumBlue)"/>
+                            <circle cx="6" cy="9" r="8" fill="url(#delphiniumBlue)"/>
+                            <circle cx="-6" cy="9" r="8" fill="url(#delphiniumBlue)"/>
+                            <circle cx="-10" cy="-2" r="8" fill="url(#delphiniumBlue)"/>
+                            <circle cx="0" cy="0" r="4.5" fill="#fef08a"/>
+                        </g>
+                        <g transform="translate(376, 168) scale(0.88)">
+                            <circle cx="0" cy="-10" r="8.5" fill="url(#delphiniumBlue)"/>
+                            <circle cx="10" cy="-2" r="8.5" fill="url(#delphiniumBlue)"/>
+                            <circle cx="6" cy="9" r="8.5" fill="url(#delphiniumBlue)"/>
+                            <circle cx="-6" cy="9" r="8.5" fill="url(#delphiniumBlue)"/>
+                            <circle cx="-10" cy="-2" r="8.5" fill="url(#delphiniumBlue)"/>
+                            <circle cx="0" cy="0" r="4.5" fill="#ffffff"/>
+                        </g>
+                        <g transform="translate(366, 202) scale(0.95)">
+                            <circle cx="0" cy="-10" r="9" fill="url(#delphiniumBlue)"/>
+                            <circle cx="10" cy="-2" r="9" fill="url(#delphiniumBlue)"/>
+                            <circle cx="6" cy="9" r="9" fill="url(#delphiniumBlue)"/>
+                            <circle cx="-6" cy="9" r="9" fill="url(#delphiniumBlue)"/>
+                            <circle cx="-10" cy="-2" r="9" fill="url(#delphiniumBlue)"/>
+                            <circle cx="0" cy="0" r="4.5" fill="#fef08a"/>
+                        </g>
+                    </g>
+
+                    <!-- Ramo de Lavanda Central Suave -->
+                    <g class="sway-3 flower-interactive" data-name="Lavanda Imperial" data-meaning="Calma profunda e harmonia" data-color="#c084fc">
+                        <path d="M 300 440 Q 312 275 325 142" fill="none" stroke="#5b8063" stroke-width="2.4" stroke-linecap="round"/>
+                        <ellipse cx="325" cy="144" rx="5.5" ry="8.5" fill="#d8b4fe"/>
+                        <ellipse cx="318" cy="160" rx="6" ry="9" transform="rotate(-18 318 160)" fill="#a855f7"/>
+                        <ellipse cx="332" cy="164" rx="6" ry="9" transform="rotate(18 332 164)" fill="#c084fc"/>
+                        <ellipse cx="316" cy="180" rx="6.5" ry="9.5" transform="rotate(-16 316 180)" fill="#7e22ce"/>
+                        <ellipse cx="330" cy="184" rx="6.5" ry="9.5" transform="rotate(16 330 184)" fill="#a855f7"/>
+                    </g>
+                </g>
+
+                <!-- =========================================================
+                     CAMADA 4: FLORES PRINCIPAIS (CONTAINER GERADO + DETALHADO)
+                     ========================================================= -->
+                <g id="main-flowers-layer">
+                    <!-- Hortênsia Lilás (Esquerda Média) -->
+                    <g id="hydrangea-left" class="sway-2 flower-interactive" data-name="Hortênsia Lilás" data-meaning="Gratidão sincera e delicadeza" data-color="#c084fc"></g>
+
+                    <!-- Girassol Dourado Principal (Centro-Direita) -->
+                    <g id="sunflower-main" class="sway-1 flower-interactive" data-name="Girassol Dourado" data-meaning="Vitalidade, calor e luz própria" data-color="#facc15"></g>
+
+                    <!-- Rosa Violeta Principal (Centro-Esquerda) -->
+                    <g id="purple-rose-main" class="sway-2 flower-interactive" data-name="Rosa Violeta" data-meaning="Encanto raro e admiração profunda" data-color="#9333ea"></g>
+
+                    <!-- Centáurea Azul-Índigo (Direita) -->
+                    <g id="cornflower-right" class="sway-4 flower-interactive" data-name="Centáurea Azul" data-meaning="Esperança, ternura e fidelidade" data-color="#2563eb"></g>
+
+                    <!-- Ranúnculo Amarelo-Ouro (Inferior Esquerdo) -->
+                    <g id="ranunculus-left" class="sway-3 flower-interactive" data-name="Ranúnculo Dourado" data-meaning="Brilho radiante e encanto" data-color="#eab308"></g>
+
+                    <!-- Rosa Lilás Menor (Inferior Direito) -->
+                    <g id="purple-rose-small" class="sway-1 flower-interactive" data-name="Rosa Lilás" data-meaning="Doçura e poesia nos detalhes" data-color="#a855f7"></g>
+
+                    <!-- Centáurea Azul-Celeste (Topo Centro) -->
+                    <g id="cornflower-top" class="sway-2 flower-interactive" data-name="Centáurea Celeste" data-meaning="Sonhos serenos sob o céu azul" data-color="#60a5fa"></g>
+
+                    <!-- Camomilas / Margaridas Amarelas e Miosótis Azuis (Acabamento) -->
+                    <g id="daisies-and-miosotis"></g>
+                </g>
+
+                <!-- =========================================================
+                     CAMADA 5: EMBRULHO FRONTAL, LAÇO DE CETIM E DEDICATÓRIA
+                     ========================================================= -->
+                <g id="wrap-front-layer">
+                    <!-- Folhas verdes saindo na borda do papel -->
+                    <ellipse cx="195" cy="398" rx="26" ry="12" transform="rotate(-25 195 398)" fill="url(#eucalyptusGrad)"/>
+                    <ellipse cx="408" cy="396" rx="26" ry="12" transform="rotate(24 408 396)" fill="url(#eucalyptusGrad)"/>
+
+                    <!-- Dobra frontal esquerda do papel -->
+                    <path d="M 155 372 Q 230 398 308 468 L 300 618 Q 255 612 240 582 Z" fill="url(#wrapFrontLeft)" stroke="#d9c3ad" stroke-width="1.5"/>
+                    <!-- Dobra frontal direita do papel -->
+                    <path d="M 445 372 Q 368 402 292 468 L 300 618 Q 345 612 360 582 Z" fill="url(#wrapFrontRight)" stroke="#ceb49a" stroke-width="1.5"/>
+
+                    <!-- Sombra sutil sob a fita -->
+                    <ellipse cx="300" cy="495" rx="44" ry="10" fill="rgba(59, 7, 100, 0.14)"/>
+
+                    <!-- Fita de Cetim Roxa + Detalhe Dourado -->
+                    <g id="satin-ribbon">
+                        <!-- Pontas caídas da fita -->
+                        <path d="M 294 494 Q 268 552 246 606 L 264 596 L 274 612 Q 288 556 300 498 Z" fill="url(#ribbonPurple)"/>
+                        <path d="M 306 494 Q 336 550 358 604 L 340 594 L 330 610 Q 314 556 300 498 Z" fill="url(#ribbonPurple)"/>
+                        <!-- Fio dourado fino nas pontas -->
+                        <path d="M 297 498 Q 278 552 260 600" fill="none" stroke="url(#ribbonGold)" stroke-width="1.4" opacity="0.85"/>
+                        <path d="M 303 498 Q 326 550 344 598" fill="none" stroke="url(#ribbonGold)" stroke-width="1.4" opacity="0.85"/>
+
+                        <!-- Faixa envolvente -->
+                        <rect x="260" y="480" width="80" height="22" rx="9" fill="url(#ribbonPurple)"/>
+                        <rect x="260" y="489" width="80" height="3.5" fill="url(#ribbonGold)" opacity="0.9"/>
+
+                        <!-- Laço esquerdo -->
+                        <path d="M 296 490 C 260 458, 224 472, 232 496 C 238 516, 272 512, 296 495 Z" fill="url(#ribbonPurple)" stroke="#a855f7" stroke-width="1"/>
+                        <!-- Laço direito -->
+                        <path d="M 304 490 C 340 458, 376 472, 368 496 C 362 516, 328 512, 304 495 Z" fill="url(#ribbonPurple)" stroke="#a855f7" stroke-width="1"/>
+                        <!-- Nó central -->
+                        <rect x="288" y="479" width="24" height="24" rx="8" fill="#581c87" stroke="#fde047" stroke-width="1.3"/>
+                    </g>
+
+                    <!-- Cartãozinho de Dedicatória pendurado no laço (clicável) -->
+                    <g id="bouquetTag" class="tag-interactive" role="button" tabindex="0" aria-label="Abrir cartão de dedicatória">
+                        <path d="M 300 502 Q 330 518 355 535" fill="none" stroke="#eab308" stroke-width="1.6"/>
+                        <g transform="translate(345, 526) rotate(12)">
+                            <rect x="0" y="0" width="68" height="42" rx="6" fill="#fffdf9" stroke="#e5d5c5" stroke-width="1.5"/>
+                            <circle cx="8" cy="10" r="2.5" fill="#eab308"/>
+                            <line x1="16" y1="15" x2="56" y2="15" stroke="#a855f7" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>
+                            <line x1="16" y1="24" x2="50" y2="24" stroke="#60a5fa" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
+                            <line x1="16" y1="32" x2="38" y2="32" stroke="#eab308" stroke-width="1.6" stroke-linecap="round" opacity="0.8"/>
+                        </g>
+                    </g>
+                </g>
+            </svg>
+        </div>
+
+        <!-- Prévia sutil da dedicatória atual -->
+        <p id="dedicationPreview" class="font-serif-elegant italic text-base sm:text-lg opacity-85 text-center max-w-md px-4 mt-1">
+            “Que a leveza das flores ilumine cada instante do seu dia.”
+        </p>
+    </main>
+
+    <!-- Barra de Controles Minimalista (Glassmorphism) -->
+    <footer class="relative z-20 w-full max-w-2xl mx-auto mt-3">
+        <div class="glass-panel rounded-2xl sm:rounded-full px-3 py-2.5 sm:px-5 sm:py-3 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+            <!-- Seletor de Ambiente -->
+            <div class="flex items-center gap-1.5" role="group" aria-label="Ambiente de iluminação">
+                <button type="button" data-theme="morning" class="theme-btn glass-btn active-theme px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium cursor-pointer">
+                    Manhã Suave
+                </button>
+                <button type="button" data-theme="sunset" class="theme-btn glass-btn px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium cursor-pointer">
+                    Pôr do Sol
+                </button>
+                <button type="button" data-theme="night" class="theme-btn glass-btn px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium cursor-pointer">
+                    Noite Estrelada
+                </button>
+            </div>
+
+            <span class="hidden sm:inline-block w-px h-5 bg-current opacity-20"></span>
+
+            <!-- Ações Interativas -->
+            <div class="flex items-center gap-2">
+                <button type="button" id="petalRainBtn" class="glass-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium cursor-pointer flex items-center gap-1.5">
+                    <span>Chuva de Pétalas</span>
+                </button>
+                <button type="button" id="openDedicationBtn" class="glass-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium cursor-pointer flex items-center gap-1.5">
+                    <span>Dedicatória</span>
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal de Cartão de Dedicatória -->
+    <div id="dedicationModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4 opacity-0" aria-hidden="true">
+        <div class="glass-panel w-full max-w-md rounded-3xl p-6 sm:p-7 relative text-left" style="background: rgba(255, 252, 250, 0.94); color: #2e2244;">
+            <button type="button" id="closeModalBtn" class="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-lg opacity-60 hover:opacity-100 cursor-pointer" aria-label="Fechar">
+                &times;
+            </button>
+            <p class="text-xs uppercase tracking-[0.22em] text-purple-700 font-semibold mb-1">Cartão do Buquê</p>
+            <h2 class="font-serif-elegant text-2xl sm:text-3xl font-semibold mb-4">Escreva sua Dedicatória</h2>
+
+            <textarea id="dedicationInput" rows="3" maxlength="160"
+                class="w-full rounded-2xl border border-purple-200 bg-white/90 p-3.5 text-sm sm:text-base text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-400 resize-none font-serif-elegant italic"
+                placeholder="Digite uma mensagem especial para acompanhar estas flores..."></textarea>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 mt-4">
+                <button type="button" id="inspireBtn" class="px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-purple-100 text-purple-800 hover:bg-purple-200 transition cursor-pointer">
+                    Gerar Frase Poética
+                </button>
+                <button type="button" id="saveDedicationBtn" class="px-5 py-2 rounded-full text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-purple-600 to-blue-500 hover:opacity-95 shadow-md transition cursor-pointer">
+                    Salvar no Cartão
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================================
+           1. CONSTRUÇÃO BOTÂNICA PROCEDIMENTAL EM SVG (FLORES DETALHADAS EM CAMADAS)
+           ========================================================================= */
+        const SVG_NS = "http://www.w3.org/2000/svg";
+
+        function createSvgEl(tag, attrs = {}) {
+            const el = document.createElementNS(SVG_NS, tag);
+            for (const [k, v] of Object.entries(attrs)) {
+                el.setAttribute(k, v);
+            }
+            return el;
+        }
+
+        // Desenha uma Rosa Violeta / Lilás em camadas orgânicas
+        function buildPurpleRose(containerId, cx, cy, scale = 1) {
+            const g = document.getElementById(containerId);
+            if (!g) return;
+            const wrap = createSvgEl("g", { transform: `translate(${cx}, ${cy}) scale(${scale})` });
+
+            // Camada externa de pétalas
+            const outerCount = 8;
+            for (let i = 0; i < outerCount; i++) {
+                const angle = (360 / outerCount) * i + 12;
+                const p = createSvgEl("ellipse", {
+                    cx: 0, cy: -22, rx: 19, ry: 22,
+                    fill: "url(#purpleRoseOuter)",
+                    stroke: "#d8b4fe",
+                    "stroke-width": "0.7",
+                    transform: `rotate(${angle})`
+                });
+                wrap.appendChild(p);
+            }
+
+            // Camada intermediária
+            const midCount = 7;
+            for (let i = 0; i < midCount; i++) {
+                const angle = (360 / midCount) * i + 28;
+                const p = createSvgEl("ellipse", {
+                    cx: 0, cy: -14, rx: 14, ry: 16,
+                    fill: "url(#purpleRoseInner)",
+                    stroke: "#f3e8ff",
+                    "stroke-width": "0.6",
+                    transform: `rotate(${angle})`
+                });
+                wrap.appendChild(p);
+            }
+
+            // Miolo em espiral suave
+            for (let i = 0; i < 5; i++) {
+                const angle = i * 72;
+                const p = createSvgEl("ellipse", {
+                    cx: 0, cy: -6, rx: 8, ry: 9.5,
+                    fill: i % 2 === 0 ? "#c084fc" : "#9333ea",
+                    transform: `rotate(${angle})`
+                });
+                wrap.appendChild(p);
+            }
+            wrap.appendChild(createSvgEl("circle", { cx: 0, cy: 0, r: 5.5, fill: "#581c87" }));
+            wrap.appendChild(createSvgEl("circle", { cx: -1.5, cy: -1.5, r: 2.2, fill: "#f3e8ff", opacity: "0.75" }));
+
+            g.appendChild(wrap);
+        }
+
+        // Desenha um Girassol Dourado vibrante
+        function buildSunflower(containerId, cx, cy, scale = 1) {
+            const g = document.getElementById(containerId);
+            if (!g) return;
+            const wrap = createSvgEl("g", { transform: `translate(${cx}, ${cy}) scale(${scale})` });
+
+            // Camada traseira de pétalas (amarelo-âmbar)
+            const petals = 18;
+            for (let i = 0; i < petals; i++) {
+                const angle = (360 / petals) * i + 10;
+                const p = createSvgEl("path", {
+                    d: "M 0 -16 C 8 -28, 7 -46, 0 -54 C -7 -46, -8 -28, 0 -16 Z",
+                    fill: "#eab308",
+                    transform: `rotate(${angle})`
+                });
+                wrap.appendChild(p);
+            }
+
+            // Camada frontal de pétalas (amarelo-ouro luminoso)
+            for (let i = 0; i < petals; i++) {
+                const angle = (360 / petals) * i;
+                const p = createSvgEl("path", {
+                    d: "M 0 -14 C 9 -26, 8 -44, 0 -52 C -8 -44, -9 -26, 0 -14 Z",
+                    fill: "url(#sunflowerPetal)",
+                    stroke: "#fef9c3",
+                    "stroke-width": "0.5",
+                    transform: `rotate(${angle})`
+                });
+                wrap.appendChild(p);
+            }
+
+            // Miolo texturizado
+            wrap.appendChild(createSvgEl("circle", { cx: 0, cy: 0, r: 21, fill: "url(#sunflowerCenter)" }));
+            wrap.appendChild(createSvgEl("circle", { cx: 0, cy: 0, r: 17, fill: "none", stroke: "#b45309", "stroke-width": "1.5", "stroke-dasharray": "2 3" }));
+
+            // Sementinhas douradas sutis
+            for (let i = 0; i < 14; i++) {
+                const rad = (i * 137.5) * (Math.PI / 180);
+                const dist = 4 + Math.sqrt(i) * 3.1;
+                wrap.appendChild(createSvgEl("circle", {
+                    cx: (Math.cos(rad) * dist).toFixed(1),
+                    cy: (Math.sin(rad) * dist).toFixed(1),
+                    r: "1.4",
+                    fill: "#fbbf24",
+                    opacity: "0.75"
+                }));
+            }
+
+            g.appendChild(wrap);
+        }
+
+        // Desenha um Ranúnculo Dourado em camadas concêntricas
+        function buildRanunculus(containerId, cx, cy, scale = 1) {
+            const g = document.getElementById(containerId);
+            if (!g) return;
+            const wrap = createSvgEl("g", { transform: `translate(${cx}, ${cy}) scale(${scale})` });
+
+            const layers = [
+                { count: 10, dist: 16, rx: 12, ry: 13, fill: "#eab308" },
+                { count: 9, dist: 11, rx: 10, ry: 11, fill: "#facc15" },
+                { count: 7, dist: 6.5, rx: 8, ry: 8.5, fill: "#fde047" },
+                { count: 5, dist: 3, rx: 5.5, ry: 6, fill: "#fef9c3" }
+            ];
+
+            layers.forEach((layer, idx) => {
+                for (let i = 0; i < layer.count; i++) {
+                    const angle = (360 / layer.count) * i + idx * 19;
+                    wrap.appendChild(createSvgEl("ellipse", {
+                        cx: 0, cy: -layer.dist, rx: layer.rx, ry: layer.ry,
+                        fill: layer.fill,
+                        stroke: "#fef08a",
+                        "stroke-width": "0.5",
+                        transform: `rotate(${angle})`
+                    }));
+                }
+            });
+            wrap.appendChild(createSvgEl("circle", { cx: 0, cy: 0, r: 4, fill: "#d97706" }));
+            g.appendChild(wrap);
+        }
+
+        // Desenha uma Centáurea Azul-Celeste / Índigo
+        function buildCornflower(containerId, cx, cy, scale = 1) {
+            const g = document.getElementById(containerId);
+            if (!g) return;
+            const wrap = createSvgEl("g", { transform: `translate(${cx}, ${cy}) scale(${scale})` });
+
+            const petals = 14;
+            for (let i = 0; i < petals; i++) {
+                const angle = (360 / petals) * i;
+                const p = createSvgEl("path", {
+                    d: "M 0 -8 L 6 -28 L 2 -25 L 0 -32 L -2 -25 L -6 -28 Z",
+                    fill: "url(#blueCornflower)",
+                    stroke: "#dbeafe",
+                    "stroke-width": "0.45",
+                    transform: `rotate(${angle})`
+                });
+                wrap.appendChild(p);
+            }
+            wrap.appendChild(createSvgEl("circle", { cx: 0, cy: 0, r: 9, fill: "#1e3a8a" }));
+            wrap.appendChild(createSvgEl("circle", { cx: 0, cy: 0, r: 5, fill: "#93c5fd" }));
+            g.appendChild(wrap);
+        }
+
+        // Desenha uma Hortênsia Lilás (cacho de pequenas flores de 4 pétalas)
+        function buildHydrangea(containerId, cx, cy, scale = 1) {
+            const g = document.getElementById(containerId);
+            if (!g) return;
+            const wrap = createSvgEl("g", { transform: `translate(${cx}, ${cy}) scale(${scale})` });
+
+            const florets = [
+                { x: 0, y: 0, c: "#c084fc" },
+                { x: -20, y: -12, c: "#a855f7" },
+                { x: 18, y: -14, c: "#d8b4fe" },
+                { x: -22, y: 12, c: "#d8b4fe" },
+                { x: 16, y: 14, c: "#a855f7" },
+                { x: 0, y: -24, c: "#e9d5ff" },
+                { x: -4, y: 22, c: "#9333ea" }
+            ];
+
+            florets.forEach((f, idx) => {
+                const fg = createSvgEl("g", { transform: `translate(${f.x}, ${f.y}) rotate(${idx * 17})` });
+                for (let a = 0; a < 4; a++) {
+                    fg.appendChild(createSvgEl("ellipse", {
+                        cx: 0, cy: -8, rx: 7.5, ry: 8.5,
+                        fill: f.c,
+                        stroke: "#faf5ff",
+                        "stroke-width": "0.6",
+                        transform: `rotate(${a * 90})`
+                    }));
+                }
+                fg.appendChild(createSvgEl("circle", { cx: 0, cy: 0, r: 2.6, fill: "#fef08a" }));
+                wrap.appendChild(fg);
+            });
+
+            g.appendChild(wrap);
+        }
+
+        // Desenha Camomilas/Margaridas Amarelas e Miosótis Azuis delicados
+        function buildSmallAccents() {
+            const container = document.getElementById("daisies-and-miosotis");
+            if (!container) return;
+
+            // Miosótis Azuis (pequenas flores de 5 pétalas azul-claro com miolo amarelo)
+            const miosotisCoords = [
+                { x: 185, y: 235, s: 0.9 },
+                { x: 420, y: 245, s: 0.85 },
+                { x: 300, y: 375, s: 0.95 },
+                { x: 242, y: 392, s: 0.8 },
+                { x: 360, y: 382, s: 0.85 }
+            ];
+
+            miosotisCoords.forEach((pos) => {
+                const g = createSvgEl("g", {
+                    class: "flower-interactive sway-3",
+                    "data-name": "Miosótis Azul",
+                    "data-meaning": "Lembrança carinhosa e afeto verdadeiro",
+                    "data-color": "#60a5fa",
+                    transform: `translate(${pos.x}, ${pos.y}) scale(${pos.s})`
+                });
+                for (let i = 0; i < 5; i++) {
+                    g.appendChild(createSvgEl("circle", {
+                        cx: 0, cy: -7, r: 5.5,
+                        fill: "#60a5fa",
+                        stroke: "#eff6ff",
+                        "stroke-width": "0.5",
+                        transform: `rotate(${i * 72})`
+                    }));
+                }
+                g.appendChild(createSvgEl("circle", { cx: 0, cy: 0, r: 3.5, fill: "#facc15" }));
+                container.appendChild(g);
+            });
+
+            // Margaridas / Camomilas Amarelas
+            const daisyCoords = [
+                { x: 256, y: 196, s: 0.88 },
+                { x: 416, y: 356, s: 0.92 }
+            ];
+
+            daisyCoords.forEach((pos) => {
+                const g = createSvgEl("g", {
+                    class: "flower-interactive sway-4",
+                    "data-name": "Camomila Dourada",
+                    "data-meaning": "Paz, aconchego e ternura",
+                    "data-color": "#fde047",
+                    transform: `translate(${pos.x}, ${pos.y}) scale(${pos.s})`
+                });
+                for (let i = 0; i < 12; i++) {
+                    g.appendChild(createSvgEl("ellipse", {
+                        cx: 0, cy: -13, rx: 3.6, ry: 8.5,
+                        fill: "#fef9c3",
+                        stroke: "#fde047",
+                        "stroke-width": "0.4",
+                        transform: `rotate(${i * 30})`
+                    }));
+                }
+                g.appendChild(createSvgEl("circle", { cx: 0, cy: 0, r: 6.5, fill: "#eab308" }));
+                container.appendChild(g);
+            });
+        }
+
+        // Montagem do buquê completo
+        buildHydrangea("hydrangea-left", 192, 305, 1.05);
+        buildSunflower("sunflower-main", 342, 272, 1.05);
+        buildPurpleRose("purple-rose-main", 260, 278, 1.12);
+        buildCornflower("cornflower-right", 408, 305, 1.02);
+        buildRanunculus("ranunculus-left", 222, 368, 1.02);
+        buildPurpleRose("purple-rose-small", 358, 355, 0.85);
+        buildCornflower("cornflower-top", 306, 206, 0.94);
+        buildSmallAccents();
+
+        /* =========================================================================
+           2. CANVAS DE PARTÍCULAS (PÉTALAS, PÓLEN, VAGA-LUMES E EXPLOSÕES)
+           ========================================================================= */
+        const canvas = document.getElementById("ambientCanvas");
+        const ctx = canvas.getContext("2d");
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        let currentTheme = "morning";
+
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener("resize", resizeCanvas);
+        resizeCanvas();
+
+        const PALETTE = ["#a855f7", "#c084fc", "#facc15", "#fde047", "#60a5fa", "#3b82f6"];
+        const petals = [];
+        const sparkles = [];
+        const fireflies = [];
+
+        // Inicializa partículas ambientes sutis
+        for (let i = 0; i < 18; i++) {
+            petals.push(createPetal(Math.random() * width, Math.random() * height));
+        }
+        for (let i = 0; i < 24; i++) {
+            fireflies.push({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                r: 1.5 + Math.random() * 2.2,
+                vx: (Math.random() - 0.5) * 0.45,
+                vy: (Math.random() - 0.5) * 0.35,
+                phase: Math.random() * Math.PI * 2
+            });
+        }
+
+        function createPetal(x, y, color = null, burst = false) {
+            return {
+                x,
+                y,
+                size: burst ? (5 + Math.random() * 6) : (6 + Math.random() * 7),
+                color: color || PALETTE[Math.floor(Math.random() * PALETTE.length)],
+                vx: burst ? (Math.random() - 0.5) * 5.2 : (Math.random() - 0.5) * 0.8,
+                vy: burst ? (-2.2 - Math.random() * 3.5) : (0.45 + Math.random() * 0.85),
+                gravity: burst ? 0.085 : 0,
+                angle: Math.random() * Math.PI * 2,
+                spin: (Math.random() - 0.5) * (burst ? 0.14 : 0.03),
+                alpha: burst ? 1 : (0.35 + Math.random() * 0.45),
+                burst,
+                life: burst ? 1 : Infinity
+            };
+        }
+
+        // Dispara explosão de pétalas e brilhos na posição do clique
+        function spawnFlowerBurst(x, y, color) {
+            for (let i = 0; i < 14; i++) {
+                petals.push(createPetal(x, y, i % 3 === 0 ? "#fef08a" : color, true));
+            }
+            for (let i = 0; i < 16; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 1 + Math.random() * 3.2;
+                sparkles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    r: 1.5 + Math.random() * 2.5,
+                    color: i % 2 === 0 ? "#ffffff" : color,
+                    life: 1
+                });
+            }
+        }
+
+        // Chuva de pétalas pela tela
+        function triggerPetalRain() {
+            for (let i = 0; i < 42; i++) {
+                const p = createPetal(Math.random() * width, -20 - Math.random() * 180);
+                p.vy = 1.2 + Math.random() * 1.8;
+                p.alpha = 0.75 + Math.random() * 0.25;
+                p.temporary = true;
+                petals.push(p);
+            }
+        }
+
+        function animateCanvas() {
+            ctx.clearRect(0, 0, width, height);
+
+            // 1. Pétalas flutuantes e explosões
+            for (let i = petals.length - 1; i >= 0; i--) {
+                const p = petals[i];
+                p.x += p.vx + (p.burst ? 0 : Math.sin(p.angle) * 0.35);
+                p.y += p.vy;
+                p.vy += p.gravity;
+                p.angle += p.spin;
+
+                if (p.burst) {
+                    p.life -= 0.015;
+                    p.alpha = Math.max(0, p.life);
+                    if (p.life <= 0) {
+                        petals.splice(i, 1);
+                        continue;
+                    }
+                } else if (p.y > height + 30) {
+                    if (p.temporary) {
+                        petals.splice(i, 1);
+                        continue;
+                    }
+                    p.y = -20;
+                    p.x = Math.random() * width;
+                }
+
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.angle);
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, p.size, p.size * 0.56, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // 2. Brilhos das flores clicadas
+            for (let i = sparkles.length - 1; i >= 0; i--) {
+                const s = sparkles[i];
+                s.x += s.vx;
+                s.y += s.vy;
+                s.life -= 0.025;
+                if (s.life <= 0) {
+                    sparkles.splice(i, 1);
+                    continue;
+                }
+                ctx.save();
+                ctx.globalAlpha = s.life;
+                ctx.fillStyle = s.color;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // 3. Pólen suave (dia/pôr do sol) ou Vaga-lumes dourados (noite)
+            fireflies.forEach((f) => {
+                f.x += f.vx;
+                f.y += f.vy;
+                f.phase += 0.035;
+
+                if (f.x < 0) f.x = width;
+                if (f.x > width) f.x = 0;
+                if (f.y < 0) f.y = height;
+                if (f.y > height) f.y = 0;
+
+                const pulse = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(f.phase));
+                ctx.save();
+                if (currentTheme === "night") {
+                    ctx.globalAlpha = pulse * 0.9;
+                    ctx.shadowBlur = 14;
+                    ctx.shadowColor = "#fde047";
+                    ctx.fillStyle = "#fef08a";
+                } else {
+                    ctx.globalAlpha = pulse * 0.28;
+                    ctx.fillStyle = currentTheme === "sunset" ? "#fbbf24" : "#a855f7";
+                }
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, currentTheme === "night" ? f.r : f.r * 0.75, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            requestAnimationFrame(animateCanvas);
+        }
+
+        /* =========================================================================
+           3. INTERATIVIDADE: FLORES, TEMAS, CHUVA DE PÉTALAS E DEDICATÓRIA
+           ========================================================================= */
+        const toast = document.getElementById("flowerToast");
+        const toastText = document.getElementById("toastText");
+        const toastDot = document.getElementById("toastDot");
+        let toastTimer = null;
+
+        function showFlowerToast(name, meaning, color) {
+            toastText.textContent = `${name} — ${meaning}`;
+            toastDot.style.backgroundColor = color;
+            toast.classList.remove("opacity-0", "-translate-y-2");
+            toast.classList.add("opacity-100", "translate-y-0");
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add("opacity-0", "-translate-y-2");
+                toast.classList.remove("opacity-100", "translate-y-0");
+            }, 3200);
+        }
+
+        // Evento de clique em cada flor do buquê
+        document.querySelectorAll(".flower-interactive").forEach((flower) => {
+            flower.addEventListener("click", (e) => {
+                const name = flower.dataset.name || "Flor";
+                const meaning = flower.dataset.meaning || "Beleza e poesia";
+                const color = flower.dataset.color || "#a855f7";
+
+                // Pulso visual na flor
+                flower.classList.remove("flower-pulsing");
+                void flower.offsetWidth; // força reflow
+                flower.classList.add("flower-pulsing");
+
+                // Explosão de pétalas na posição exata do toque/clique
+                const rect = flower.getBoundingClientRect();
+                const cx = e.clientX || (rect.left + rect.width / 2);
+                const cy = e.clientY || (rect.top + rect.height / 2);
+                spawnFlowerBurst(cx, cy, color);
+
+                showFlowerToast(name, meaning, color);
+            });
+        });
+
+        // Seletor de Ambiente
+        document.querySelectorAll(".theme-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const theme = btn.dataset.theme;
+                currentTheme = theme;
+                document.body.classList.remove("theme-sunset", "theme-night");
+                if (theme === "sunset") document.body.classList.add("theme-sunset");
+                if (theme === "night") document.body.classList.add("theme-night");
+
+                document.querySelectorAll(".theme-btn").forEach((b) => b.classList.remove("active-theme"));
+                btn.classList.add("active-theme");
+            });
+        });
+
+        // Botão Chuva de Pétalas
+        document.getElementById("petalRainBtn").addEventListener("click", triggerPetalRain);
+
+        // Modal de Dedicatória
+        const modal = document.getElementById("dedicationModal");
+        const dedicationInput = document.getElementById("dedicationInput");
+        const dedicationPreview = document.getElementById("dedicationPreview");
+
+        const POETIC_QUOTES = [
+            "Que a leveza das flores ilumine cada instante do seu dia.",
+            "Entre o roxo do sonho, o ouro do sol e o azul da paz, floresce o meu carinho.",
+            "Para você: um jardim inteiro que nunca perde a primavera.",
+            "Onde houver delicadeza, sempre haverá um motivo para sorrir.",
+            "Que seus caminhos sejam tão bonitos e serenos quanto este buquê."
+        ];
+        let quoteIdx = 0;
+
+        function openModal() {
+            dedicationInput.value = dedicationPreview.textContent.replace(/^[“"]|[”"]$/g, "");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            requestAnimationFrame(() => modal.classList.remove("opacity-0"));
+            modal.setAttribute("aria-hidden", "false");
+            dedicationInput.focus();
+        }
+
+        function closeModal() {
+            modal.classList.add("opacity-0");
+            modal.setAttribute("aria-hidden", "true");
+            setTimeout(() => {
+                modal.classList.add("hidden");
+                modal.classList.remove("flex");
+            }, 300);
+        }
+
+        document.getElementById("openDedicationBtn").addEventListener("click", openModal);
+        document.getElementById("bouquetTag").addEventListener("click", openModal);
+        document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+        modal.addEventListener("click", (e) => {
+            if (e.target === modal) closeModal();
+        });
+
+        document.getElementById("inspireBtn").addEventListener("click", () => {
+            quoteIdx = (quoteIdx + 1) % POETIC_QUOTES.length;
+            dedicationInput.value = POETIC_QUOTES[quoteIdx];
+        });
+
+        document.getElementById("saveDedicationBtn").addEventListener("click", () => {
+            const text = dedicationInput.value.trim();
+            if (text) {
+                dedicationPreview.textContent = `“${text}”`;
+            }
+            closeModal();
+            triggerPetalRain();
+        });
+
+        // Inicia o loop do Canvas ao carregar a página
+        window.onload = function () {
+            animateCanvas();
+        };
+    </script>
+</body>
+</html>
